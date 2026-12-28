@@ -161,6 +161,7 @@ dialog .rodape{display:flex;gap:10px;justify-content:flex-end;margin-top:22px}
       <button class="aba" role="tab" data-aba="producao">Produção</button>
       <button class="aba" role="tab" data-aba="clientes">Clientes</button>
       <button class="aba" role="tab" data-aba="resultados">Resultados</button>
+      <button class="aba" role="tab" data-aba="pagamentos">Pagamentos</button>
     </nav>
     <main id="conteudo"></main>
   </div>
@@ -226,7 +227,7 @@ const mesBR = d => new Date(d + "T12:00").toLocaleDateString("pt-BR", {month:"lo
 const toast = t => { const el = document.createElement("div"); el.className = "toast"; el.textContent = t; document.body.append(el); setTimeout(() => el.remove(), 2600); };
 const ETAPAS = [["a_fazer","A fazer"],["em_producao","Em produção"],["aprovacao","Aprovação"],["programado","Programado"]];
 
-let estado = { aba: "inicio", clientes: [], tarefas: [], resultados: [], equipe: [], user: null };
+let estado = { aba: "inicio", clientes: [], tarefas: [], resultados: [], equipe: [], pagamentos: [], user: null };
 let modoCadastro = false;
 
 function mostrar(id){ ["tela-login","tela-senha","tela-espera","tela-app"].forEach(t => $("#"+t).classList.toggle("oculto", t !== id)); }
@@ -291,15 +292,16 @@ async function iniciar(session){
 }
 
 async function carregar(){
-  const [c, t, r, e] = await Promise.all([
+  const [c, t, r, e, p] = await Promise.all([
     sb.from("clientes").select("*").order("nome"),
     sb.from("tarefas").select("*").order("prazo", { nullsFirst: false }),
     sb.from("resultados").select("*").order("mes", { ascending: false }),
     sb.from("equipe").select("*").order("nome"),
+    sb.from("pagamentos").select("*"),
   ]);
-  const erro = c.error || t.error || r.error || e.error;
+  const erro = c.error || t.error || r.error || e.error || p.error;
   if (erro) { toast("Erro ao carregar: " + erro.message); return; }
-  Object.assign(estado, { clientes: c.data, tarefas: t.data, resultados: r.data, equipe: e.data });
+  Object.assign(estado, { clientes: c.data, tarefas: t.data, resultados: r.data, equipe: e.data, pagamentos: p.data });
   render();
 }
 
@@ -313,7 +315,7 @@ const nomeCliente = id => estado.clientes.find(c => c.id === id)?.nome || "Sem c
 const nomeEquipe = id => estado.equipe.find(p => p.user_id === id)?.nome || "";
 
 function render(){
-  const v = { inicio, producao, clientes, resultados }[estado.aba];
+  const v = { inicio, producao, clientes, resultados, pagamentos }[estado.aba];
   $("#conteudo").innerHTML = v();
   ligar();
 }
@@ -341,7 +343,10 @@ function inicio(){
   const radar = ativos.filter(c => !c.programado_ate || c.programado_ate <= limite || (c.videos_ate && c.videos_ate <= limite)).sort((a, b) => (vence(a) || "").localeCompare(vence(b) || ""));
   const seloData = (rot, d) => d ? `<span class="selo ${d < hoje() ? "erro" : d <= limite ? "alerta" : "ok"}">${rot} ${d < hoje() ? "venceu " : "até "}${dataBR(d)}</span>` : "";
   const diaHoje = new Date().getDate();
-  const pagamentos = ativos.filter(c => c.dia_pagamento && c.dia_pagamento >= diaHoje && c.dia_pagamento <= diaHoje + 7);
+  const mesAtual = hoje().slice(0, 8) + "01";
+  const pagoNoMes = c => estado.pagamentos.some(p => p.cliente_id === c.id && p.mes === mesAtual);
+  const atrasadosPg = ativos.filter(c => c.valor_mensal && c.dia_pagamento && c.dia_pagamento < diaHoje && !pagoNoMes(c));
+  const pagamentos = atrasadosPg.concat(ativos.filter(c => c.dia_pagamento && c.dia_pagamento >= diaHoje && c.dia_pagamento <= diaHoje + 7 && !pagoNoMes(c)));
   return `
   <div class="cab"><h2>Hoje</h2><button class="btn" data-nova-tarefa>+ Tarefa</button></div>
   <div class="resumo">
@@ -355,8 +360,35 @@ function inicio(){
     <div class="card"><h3>No radar</h3><p class="sub">Feed ou vídeos vencidos ou vencendo em até 7 dias.</p>
       ${radar.map(c => `<div class="linha" style="align-items:center"><span>${esc(c.nome)}</span><span style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end">${c.programado_ate ? seloData("feed", c.programado_ate) : '<span class="selo erro">sem feed</span>'}${seloData("vídeos", c.videos_ate)}</span></div>`).join("") || '<p class="sub" style="margin-top:10px">Tudo programado.</p>'}</div>
     <div class="card"><h3>Pagamentos da semana</h3>
-      ${pagamentos.map(c => `<div class="linha"><span>${esc(c.nome)} · dia ${c.dia_pagamento}</span><strong>${brl(c.valor_mensal)}</strong></div>`).join("") || '<p class="sub" style="margin-top:10px">Nenhum pagamento nos próximos 7 dias.</p>'}</div>
+      ${pagamentos.map(c => `<div class="linha" style="align-items:center"><span>${esc(c.nome)} · dia ${c.dia_pagamento} ${c.dia_pagamento < diaHoje ? '<span class="selo erro">atrasado</span>' : ""}</span><span style="display:flex;gap:6px;align-items:center"><strong>${brl(c.valor_mensal)}</strong><button class="btn peq sec" data-pagar="${c.id}" data-mes="${mesAtual}">Pago ✓</button></span></div>`).join("") || '<p class="sub" style="margin-top:10px">Nenhum pagamento nos próximos 7 dias.</p>'}</div>
   </div>`;
+}
+
+function pagamentos(){
+  const mes = estado.mesPag || hoje().slice(0, 8) + "01";
+  const [ano, m] = mes.split("-").map(Number);
+  const ehMesAtual = mes === hoje().slice(0, 8) + "01";
+  const passou = mes < hoje().slice(0, 8) + "01";
+  const diaHoje = new Date().getDate();
+  const lista = estado.clientes.filter(c => c.ativo && Number(c.valor_mensal) > 0).sort((a, b) => (a.dia_pagamento || 99) - (b.dia_pagamento || 99));
+  const pg = c => estado.pagamentos.find(p => p.cliente_id === c.id && p.mes === mes);
+  const status = c => pg(c) ? "pago" : (passou || (ehMesAtual && c.dia_pagamento && c.dia_pagamento < diaHoje)) ? "atrasado" : "aberto";
+  const soma = f => lista.filter(f).reduce((s, c) => s + (pg(c) ? Number(pg(c).valor) || 0 : Number(c.valor_mensal) || 0), 0);
+  const recebido = soma(c => pg(c)), atrasado = soma(c => status(c) === "atrasado"), aberto = soma(c => status(c) === "aberto");
+  const nomeMes = new Date(ano, m - 1, 1).toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
+  const outro = d => { const x = new Date(ano, m - 1 + d, 1); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-01`; };
+  return `<div class="cab"><h2>Pagamentos</h2><div style="display:flex;gap:6px;align-items:center"><button class="btn peq sec" data-mes-pag="${outro(-1)}">←</button><strong style="text-transform:capitalize;min-width:150px;text-align:center">${nomeMes}</strong><button class="btn peq sec" data-mes-pag="${outro(1)}">→</button></div></div>
+  <div class="resumo">
+    <div class="num escuro"><strong>${brl(recebido)}</strong><small>recebido</small></div>
+    <div class="num"><strong>${brl(aberto)}</strong><small>a receber</small></div>
+    <div class="num"><strong>${brl(atrasado)}</strong><small>atrasado</small></div>
+    <div class="num"><strong>${lista.filter(c => pg(c)).length}/${lista.length}</strong><small>clientes pagaram</small></div>
+  </div>
+  <div class="card">${lista.map(c => { const s = status(c), p = pg(c); return `<div class="linha" style="align-items:center">
+    <span><strong>${esc(c.nome)}</strong><br><small class="sub">dia ${c.dia_pagamento || "—"}${p ? ` · pago em ${dataBR(p.pago_em)}` : ""}</small></span>
+    <span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end"><strong>${brl(p ? p.valor : c.valor_mensal)}</strong>
+    <span class="selo ${s === "pago" ? "ok" : s === "atrasado" ? "erro" : "alerta"}">${s === "pago" ? "pago" : s === "atrasado" ? "atrasado" : "em aberto"}</span>
+    ${p ? `<button class="btn peq sec" data-despagar="${p.id}">Desfazer</button>` : `<button class="btn peq" data-pagar="${c.id}" data-mes="${mes}">Marcar pago</button>`}</span></div>`; }).join("") || '<p class="sub">Nenhum cliente ativo com valor mensal cadastrado.</p>'}</div>`;
 }
 
 function producao(){
@@ -504,6 +536,17 @@ function ligar(){
   document.querySelectorAll("[data-editar-cliente]").forEach(b => b.onclick = () => abrirCliente(estado.clientes.find(c => c.id === b.dataset.editarCliente)));
   document.querySelectorAll("[data-editar-tarefa]").forEach(b => b.onclick = () => abrirTarefa(estado.tarefas.find(t => t.id === b.dataset.editarTarefa)));
   document.querySelectorAll("[data-editar-resultado]").forEach(b => b.onclick = () => abrirResultado(estado.resultados.find(r => r.id === b.dataset.editarResultado)));
+  document.querySelectorAll("[data-mes-pag]").forEach(b => b.onclick = () => { estado.mesPag = b.dataset.mesPag; render(); });
+  document.querySelectorAll("[data-pagar]").forEach(b => b.onclick = async () => {
+    const c = estado.clientes.find(x => x.id === b.dataset.pagar);
+    const { error } = await sb.from("pagamentos").upsert({ cliente_id: c.id, mes: b.dataset.mes, valor: c.valor_mensal, pago_em: hoje() }, { onConflict: "cliente_id,mes" });
+    if (error) toast("Não salvou: " + error.message); else { toast("Pagamento registrado ✓"); await carregar(); }
+  });
+  document.querySelectorAll("[data-despagar]").forEach(b => b.onclick = async () => {
+    if (!confirm("Desfazer este pagamento?")) return;
+    const { error } = await sb.from("pagamentos").delete().eq("id", b.dataset.despagar);
+    if (error) toast("Não desfez: " + error.message); else { toast("Pagamento desfeito"); await carregar(); }
+  });
   document.querySelectorAll("[data-mover]").forEach(b => b.onclick = async () => {
     const para = b.dataset.para;
     const { error } = await sb.from("tarefas").update({ etapa: para, concluido_em: para === "concluido" ? new Date().toISOString() : null }).eq("id", b.dataset.mover);
