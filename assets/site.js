@@ -8,6 +8,7 @@
   const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const fmt = n => Number(n).toLocaleString("pt-BR");
   const mesBR = d => new Date(d + "T12:00").toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
+  const avatar = (c, extra) => { const [bg, fg] = cor(c.nome); return /^https:\/\/qphtqrphpgvuwysxpmqz\.supabase\.co\//.test(c.foto || "") ? `<img class="avatar${extra}" src="${esc(c.foto)}" alt="${esc(c.nome)}" loading="lazy" style="object-fit:cover">` : `<div class="avatar${extra}" style="background:${bg};color:${fg}">${esc(iniciais(c.nome))}</div>`; };
   const iniciais = n => n.replace(/^(Espaço|Studio)\s+/i, "").split(/\s+/).slice(0, 2).map(p => p[0]).join("").toUpperCase();
   const CORES = [["#ffc2dc", "#8a1048"], ["#bff3f5", "#1d6b70"], ["#ffe1a8", "#7a4b00"], ["#d9d2ff", "#3b2a8f"], ["#d6f5d6", "#2b6b2b"]];
   const cor = n => CORES[[...n].reduce((s, c) => s + c.charCodeAt(0), 0) % CORES.length];
@@ -43,7 +44,7 @@
   const cartaoCliente = c => {
     const [bg, fg] = cor(c.nome);
     return `<a class="caso revela" href="/cliente/?c=${c.id}">
-      <div class="topo"><div class="avatar" style="background:${bg};color:${fg}">${esc(iniciais(c.nome))}</div><div><h3>${esc(c.nome)}</h3><div class="seg">${esc(c.segmento || "")}</div></div></div>
+      <div class="topo">${avatar(c, "")}<div><h3>${esc(c.nome)}</h3><div class="seg">${esc(c.segmento || "")}</div></div></div>
       ${c.descricao ? `<p>${esc(c.descricao)}</p>` : ""}
       <div class="chips">${(c.servicos || []).slice(0, 3).map(s => `<span class="chip">${esc(s)}</span>`).join("")}</div>
       <span class="ver">Ver trabalho →</span></a>`;
@@ -105,7 +106,7 @@
         <section class="topo-pagina cliente-topo">
           <div class="wrap">
             <a class="link-seta volta" href="/clientes/">← Todos os clientes</a>
-            <div class="cli-cab"><div class="avatar grande" style="background:${bg};color:${fg}">${esc(iniciais(c.nome))}</div>
+            <div class="cli-cab">${avatar(c, " grande")}
               <div><span class="tag">${esc(c.segmento || "Cliente")}</span><h1>${esc(c.nome)}</h1>
               ${c.instagram ? `<a class="link-seta" href="https://www.instagram.com/${esc(c.instagram)}/" target="_blank" rel="noopener">@${esc(c.instagram)} no Instagram →</a>` : ""}</div></div>
             ${c.descricao ? `<p class="cli-desc">${esc(c.descricao)}</p>` : ""}

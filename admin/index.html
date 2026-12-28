@@ -182,6 +182,9 @@ dialog .rodape{display:flex;gap:10px;justify-content:flex-end;margin-top:22px}
   <fieldset style="border:1px solid var(--linha);border-radius:14px;padding:4px 14px 14px;margin-top:16px">
     <legend style="font-weight:700;font-size:.85rem;color:var(--cinza);padding:0 6px">Site público</legend>
     <label class="check"><input type="checkbox" name="publico"> Mostrar este cliente no site</label>
+    <input type="hidden" name="foto">
+    <label>Foto ou logo do cliente (aparece no site)</label>
+    <div style="display:flex;gap:12px;align-items:center"><img id="cli-foto-prev" alt="" style="width:56px;height:56px;border-radius:50%;object-fit:cover;background:var(--linha);display:none"><input type="file" id="cli-foto-arq" accept="image/jpeg,image/png,image/webp"></div>
     <label>Texto sobre o trabalho (aparece no site)</label><textarea name="descricao" rows="3" placeholder="O que a BR faz por esse cliente"></textarea>
     <label>Links dos Reels (um por linha)</label><textarea name="reels" rows="3" placeholder="https://www.instagram.com/reel/..."></textarea>
   </fieldset>
@@ -402,15 +405,26 @@ async function salvar(tabela, dados){
 
 function abrirCliente(c = { ativo: true }){
   const f = $("#form-cliente"); preencher(f, { ...c, servicos: (c.servicos || []).join(", "), reels: (c.reels || []).join("\n") });
+  $("#cli-foto-arq").value = ""; const pv = $("#cli-foto-prev"); pv.src = c.foto || ""; pv.style.display = c.foto ? "block" : "none";
   $("#dlg-cliente-titulo").textContent = c.id ? "Editar cliente" : "Novo cliente";
   $("#dlg-cliente").returnValue = ""; $("#dlg-cliente").showModal();
 }
+$("#cli-foto-arq").onchange = e => { const a = e.target.files[0]; if (!a) return; const pv = $("#cli-foto-prev"); pv.src = URL.createObjectURL(a); pv.style.display = "block"; };
 $("#dlg-cliente").onclose = async () => {
   if ($("#dlg-cliente").returnValue !== "salvar") return;
   const d = ler($("#form-cliente"));
   d.servicos = d.servicos ? d.servicos.split(",").map(s => s.trim()).filter(Boolean) : [];
   if (d.instagram) d.instagram = d.instagram.replace(/^@/, "").trim();
   d.reels = d.reels ? d.reels.split(/\s+/).map(x => x.trim()).filter(x => /instagram\.com\/(reel|p)\//.test(x)) : [];
+  const arq = $("#cli-foto-arq").files[0];
+  if (arq) {
+    if (arq.size > 3 * 1024 * 1024) { toast("Foto muito grande (máx. 3 MB)"); return; }
+    const ext = (arq.name.split(".").pop() || "jpg").toLowerCase();
+    const caminho = `${crypto.randomUUID()}.${ext}`;
+    const { error: eUp } = await sb.storage.from("clientes").upload(caminho, arq, { contentType: arq.type });
+    if (eUp) { toast("Foto não enviou: " + eUp.message); return; }
+    d.foto = sb.storage.from("clientes").getPublicUrl(caminho).data.publicUrl;
+  }
   await salvar("clientes", d);
 };
 
