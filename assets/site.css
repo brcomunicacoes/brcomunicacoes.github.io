@@ -337,3 +337,5 @@ html,body{overflow-x:clip}
 .hero h1 .azul.sai{opacity:0;transform:translateY(.25em)}
 @media (max-width:900px){.cel .tela.tp-reel{padding:20px 14px 58px;font-size:.88rem}.tp-perfil{font-size:.8rem;gap:7px}.tp-perfil img{width:30px;height:30px}.tp-perfil small{font-size:.66rem}.tp-aviso{font-size:.8rem;padding:9px 12px}.tp-aviso.a2{right:0}}
 @media (prefers-reduced-motion:reduce){.tp-aviso,.tp-grade i,.tp-barras i::after,.tp-cor span{animation:none}.tp-barras i:first-child::after{transform:none}}
+.tp-perfil{gap:7px}.tp-perfil img{width:34px;height:34px}.tp-perfil b{font-size:.84rem;white-space:nowrap}.tp-perfil small{font-size:.72rem}
+@media (max-width:900px){.tp-perfil{gap:5px}.tp-perfil img{width:26px;height:26px}.tp-perfil b{font-size:.7rem}.tp-perfil small{font-size:.62rem}}
