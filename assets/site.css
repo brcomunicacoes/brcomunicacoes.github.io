@@ -263,3 +263,4 @@ footer{background:var(--tinta);color:#e9d6df;text-align:left;padding:50px 0 24px
 .btn::before{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.45),transparent);transform:skewX(-20deg);transition:left .6s}
 .btn:hover::before{left:120%}
 @media (prefers-reduced-motion:reduce){.bolha,.faixa-trilho,.zap,.palavra{animation:none!important;opacity:1;transform:none}.btn::before{display:none}}
+html,body{overflow-x:clip}
