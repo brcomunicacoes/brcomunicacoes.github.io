@@ -227,3 +227,15 @@ footer{background:var(--tinta);color:#e9d6df;text-align:left;padding:50px 0 24px
   .topo-pagina{padding:44px 0 34px}
   .reel-emb{flex-basis:85%}
 }
+
+/* gráfico de evolução */
+.graf-box{background:#fff;border:1px solid #f6d3e2;border-radius:22px;padding:18px 18px 8px}
+.graf-abas{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.graf-abas button{border:1px solid #f6d3e2;background:#fff;color:var(--cinza);border-radius:999px;padding:8px 16px;font:inherit;font-weight:700;cursor:pointer}
+.graf-abas button[aria-pressed="true"]{background:var(--rosa);border-color:var(--rosa);color:#fff}
+.graf{width:100%;height:auto;display:block;overflow:visible}
+.graf-val{font-size:13px;font-weight:700;fill:#2a1420}
+.graf-mes{font-size:12px;fill:#8a7280;text-transform:capitalize}
+.graf-linha{stroke-dasharray:1;stroke-dashoffset:1;animation:desenha 1.4s ease-out .2s forwards}
+@keyframes desenha{to{stroke-dashoffset:0}}
+@media (prefers-reduced-motion:reduce){.graf-linha{animation:none;stroke-dashoffset:0}}

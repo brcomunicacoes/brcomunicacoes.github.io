@@ -24,6 +24,34 @@
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("vis"); io.unobserve(e.target); } }), { threshold: .12 });
   const revelar = (root = document) => root.querySelectorAll(".revela:not(.vis)").forEach(el => io.observe(el));
   revelar();
+  // números contando de 0 até o valor quando aparecem na tela
+  const calmo = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const ioNum = new IntersectionObserver(es => es.forEach(e => {
+    if (!e.isIntersecting) return; ioNum.unobserve(e.target);
+    const el = e.target, fim = Number(el.dataset.contar); if (calmo || !fim) return;
+    const t0 = performance.now(), dur = 1400;
+    const passo = t => { const k = Math.min(1, (t - t0) / dur), v = Math.round(fim * (1 - Math.pow(1 - k, 3))); el.textContent = fmt(v); if (k < 1) requestAnimationFrame(passo); };
+    requestAnimationFrame(passo);
+  }), { threshold: .4 });
+  const contar = (root = document) => root.querySelectorAll("[data-contar]").forEach(el => ioNum.observe(el));
+  // gráfico de evolução (SVG simples, sem biblioteca)
+  const grafico = (hist, campo) => {
+    const pts = hist.filter(r => r[campo] != null); if (pts.length < 2) return "";
+    const W = 640, H = 220, px = 40, py = 28, vals = pts.map(r => Number(r[campo]));
+    const max = Math.max(...vals), min = Math.min(...vals), faixa = max - min || 1;
+    const xy = pts.map((r, i) => [px + i * (W - 2 * px) / (pts.length - 1), H - py - (Number(r[campo]) - min) / faixa * (H - 2 * py)]);
+    const d = xy.map(([x, y], i) => (i ? "L" : "M") + x.toFixed(1) + " " + y.toFixed(1)).join(" ");
+    const area = d + ` L${xy[xy.length - 1][0].toFixed(1)} ${H - py} L${px} ${H - py} Z`;
+    const mesCurto = m => new Date(m + "T12:00:00").toLocaleDateString("pt-BR", { month: "short" }).replace(".", "");
+    return `<svg class="graf" viewBox="0 0 ${W} ${H}" role="img" aria-label="Evolução de ${campo}">
+      <defs><linearGradient id="g-${campo}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff5fa2" stop-opacity=".28"/><stop offset="1" stop-color="#ff5fa2" stop-opacity="0"/></linearGradient></defs>
+      <path d="${area}" fill="url(#g-${campo})"/>
+      <path class="graf-linha" d="${d}" fill="none" stroke="#ff4f98" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" pathLength="1"/>
+      ${xy.map(([x, y], i) => `<g><circle cx="${x}" cy="${y}" r="6" fill="#fff" stroke="#ff4f98" stroke-width="3"><title>${mesBR(pts[i].mes)}: ${fmt(vals[i])}</title></circle>
+        <text x="${x}" y="${y - 14}" text-anchor="middle" class="graf-val">${fmt(vals[i])}</text>
+        <text x="${x}" y="${H - 6}" text-anchor="middle" class="graf-mes">${mesCurto(pts[i].mes)}</text></g>`).join("")}
+    </svg>`;
+  };
 
   // Reels do Instagram (carrega o script do Instagram só quando precisa)
   let instaCarregado = false;
@@ -52,7 +80,7 @@
   const cartaoResultado = r => {
     const nums = [["seguidores", r.seguidores], ["de alcance", r.alcance], ["mensagens", r.mensagens]].filter(([, v]) => v != null);
     return `<a class="servico revela resultado" href="/cliente/?c=${r.cliente_id}"><h3>${esc(r.nome)}</h3><p>${esc(r.segmento || "")} · ${mesBR(r.mes)}</p>
-      ${nums.map(([l, v]) => `<div class="res"><div class="res-num">${fmt(v)}</div><small>${l}</small></div>`).join("")}
+      ${nums.map(([l, v]) => `<div class="res"><div class="res-num" data-contar="${v}">${fmt(v)}</div><small>${l}</small></div>`).join("")}
       ${r.destaque ? `<p class="dest">${esc(r.destaque)}</p>` : ""}</a>`;
   };
 
@@ -84,7 +112,7 @@
       const lista = resultados.filter(r => !vistos.has(r.cliente_id) && vistos.add(r.cliente_id)).slice(0, +box.dataset.resultados);
       if (!lista.length) return;
       box.innerHTML = lista.map(cartaoResultado).join("");
-      box.closest("[data-bloco-resultados]")?.classList.remove("oculto"); revelar(box);
+      box.closest("[data-bloco-resultados]")?.classList.remove("oculto"); revelar(box); contar(box);
     });
     // página de um cliente
     const alvo = document.querySelector("[data-cliente]");
@@ -99,7 +127,7 @@
       const cresc = (campo, rot) => {
         if (!ult || ult[campo] == null) return "";
         const base = hist.length > 1 && prim[campo] ? Math.round((ult[campo] - prim[campo]) / prim[campo] * 100) : null;
-        return `<div class="num-cli"><strong>${fmt(ult[campo])}</strong><small>${rot}</small>${base != null ? `<span class="var ${base >= 0 ? "sobe" : "desce"}">${base >= 0 ? "▲ +" : "▼ "}${base}% desde ${mesBR(prim.mes)}</span>` : ""}</div>`;
+        return `<div class="num-cli"><strong data-contar="${ult[campo]}">${fmt(ult[campo])}</strong><small>${rot}</small>${base != null ? `<span class="var ${base >= 0 ? "sobe" : "desce"}">${base >= 0 ? "▲ +" : "▼ "}${base}% desde ${mesBR(prim.mes)}</span>` : ""}</div>`;
       };
       const ids = (c.reels || []).map(reelId).filter(Boolean);
       alvo.innerHTML = `
@@ -116,9 +144,17 @@
         ${ult ? `<section style="padding-top:0"><div class="wrap"><div class="titulo"><span class="tag">Resultados</span><h2>Números de ${mesBR(ult.mes)}</h2></div>
           <div class="nums-cli">${cresc("seguidores", "seguidores")}${cresc("alcance", "de alcance")}${cresc("mensagens", "mensagens")}</div>
           ${ult.destaque ? `<div class="destaque-cli">✨ ${esc(ult.destaque)}</div>` : ""}</div></section>` : ""}
+        ${(() => { const op = [["seguidores", "Seguidores"], ["alcance", "Alcance"], ["mensagens", "Mensagens"]].filter(([k]) => hist.filter(r => r[k] != null).length >= 2);
+          return op.length ? `<section style="padding-top:0"><div class="wrap"><div class="titulo"><span class="tag">Evolução</span><h2>Mês a mês</h2></div>
+          <div class="graf-box revela"><div class="graf-abas">${op.map(([k, n], i) => `<button type="button" data-graf="${k}" aria-pressed="${i === 0}">${n}</button>`).join("")}</div>
+          ${op.map(([k], i) => `<div class="graf-painel" data-painel="${k}" ${i ? "hidden" : ""}>${grafico(hist, k)}</div>`).join("")}</div></div></section>` : ""; })()}
         ${ids.length ? `<section style="padding-top:0"><div class="wrap"><div class="titulo"><span class="tag">Vídeos</span><h2>Reels que fizemos</h2></div>
           <div class="reels">${ids.map(r => `<div class="reel-emb"><blockquote class="instagram-media" data-instgrm-permalink="https://www.instagram.com/reel/${r}/" data-instgrm-version="14"><a href="https://www.instagram.com/reel/${r}/" target="_blank" rel="noopener">Assistir no Instagram</a></blockquote></div>`).join("")}</div></div></section>` : ""}`;
-      revelar(alvo); carregarReels();
+      revelar(alvo); contar(alvo); carregarReels();
+      alvo.querySelectorAll("[data-graf]").forEach(b => b.onclick = () => {
+        alvo.querySelectorAll("[data-graf]").forEach(x => x.setAttribute("aria-pressed", x === b));
+        alvo.querySelectorAll("[data-painel]").forEach(p => { p.hidden = p.dataset.painel !== b.dataset.graf; if (!p.hidden) { const l = p.querySelector(".graf-linha"); l.style.animation = "none"; l.offsetWidth; l.style.animation = ""; } });
+      });
     }
   });
 
