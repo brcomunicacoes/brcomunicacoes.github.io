@@ -59,6 +59,12 @@
     const linha = itens.map(t => `<span>${t}</span><b>✦</b>`).join("");
     faixa.innerHTML = `<div class="faixa-trilho">${linha}${linha}</div>`; hero.after(faixa);
   }
+  // última palavra do título da home vai trocando
+  const fim = document.querySelector(".hero h1 .azul");
+  if (fim && !semMov) {
+    const alt = ["crescem.", "brilham.", "vendem."]; let k = 0;
+    setInterval(() => { if (document.hidden) return; fim.classList.add("sai"); setTimeout(() => { fim.textContent = alt[k++ % alt.length]; fim.classList.remove("sai"); }, 300); }, 3500);
+  }
   // banner da home: troca sozinho, para com o mouse, e aceita toque
   document.querySelectorAll("[data-banner]").forEach(bn => {
     const sl = [...bn.querySelectorAll(".bn-slide")]; if (sl.length < 2) return;

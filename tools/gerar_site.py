@@ -162,8 +162,19 @@ pagina("index.html", "BR Comunicações | Conteúdo que conecta. Marcas que vend
         </div>
       </div>
       <div class="celulares" aria-hidden="true">
-        <div class="cel c1"><div class="tela"><div class="play"></div>Reels &amp; Stories<small>Captação e edição</small></div></div>
-        <div class="cel c2"><div class="tela"><div class="play"></div>Feed estratégico<small>Design e identidade</small></div></div>
+        <div class="cel c2"><div class="tela tp-feed">
+          <div class="tp-perfil"><img src="/assets/logo-br.svg" alt="" width="40" height="40"><div><b>sua marca</b><small>Feed estratégico</small></div></div>
+          <div class="tp-grade">{"".join(f"<i>{x}</i>" for x in ("🎬", "", "✨", "", "📸", "", "💬", "", "🎨", "", "🎬", ""))}</div>
+        </div></div>
+        <div class="cel c1"><div class="tela tp-reel">
+          <div class="tp-barras"><i></i><i></i><i></i></div>
+          <div class="play"></div>
+          <div class="tp-cor"><span>❤️</span><span>💗</span><span>❤️</span><span>💖</span></div>
+          Reels &amp; Stories<small>Captação e edição</small>
+        </div></div>
+        <div class="tp-aviso a1"><span>❤️</span>Curtiram seu Reel</div>
+        <div class="tp-aviso a2"><span>💬</span>Nova mensagem no WhatsApp</div>
+        <div class="tp-aviso a3"><span>📅</span>Post agendado</div>
       </div>
     </div>
   </section>
