@@ -40,6 +40,7 @@ def head(titulo, descricao):
 def header(ativo):
     itens = "".join(f'<li><a href="{h}"{" aria-current=\"page\"" if h == ativo else ""}>{n}</a></li>' for h, n in MENU)
     return f'''<header>
+  <div class="topo-fundo" aria-hidden="true"><i>❤</i><i>▶</i><i>✦</i><i>💬</i><i>❤</i><i>✦</i><i>▶</i><i>❤</i><i>💬</i><i>✦</i></div>
   <div class="wrap nav">
     <a href="/" class="logo"><img src="/assets/logo-br.svg" alt="" width="36" height="36">BR <span>Comunicações</span></a>
     <button class="menu-btn" aria-label="Abrir menu" aria-expanded="false" aria-controls="menu">☰</button>
