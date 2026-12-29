@@ -239,3 +239,27 @@ footer{background:var(--tinta);color:#e9d6df;text-align:left;padding:50px 0 24px
 .graf-linha{stroke-dasharray:1;stroke-dashoffset:1;animation:desenha 1.4s ease-out .2s forwards}
 @keyframes desenha{to{stroke-dashoffset:0}}
 @media (prefers-reduced-motion:reduce){.graf-linha{animation:none;stroke-dashoffset:0}}
+
+/* ---------- movimento e detalhes ---------- */
+.progresso{position:fixed;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--rosa),var(--azul));transform-origin:0 50%;transform:scaleX(0);z-index:50;pointer-events:none}
+.palavra{display:inline-block;opacity:0;transform:translateY(.45em) rotate(2deg);animation:palavra .7s cubic-bezier(.2,.7,.2,1) forwards}
+@keyframes palavra{to{opacity:1;transform:none}}
+.bolha{animation:flutua 14s ease-in-out infinite alternate}
+.bolha.b2{animation-duration:18s;animation-delay:-6s}
+@keyframes flutua{0%{transform:translate(0,0) scale(1)}50%{transform:translate(40px,-30px) scale(1.12)}100%{transform:translate(-30px,25px) scale(.95)}}
+.inclina{transform:perspective(800px) rotateX(var(--rx,0)) rotateY(var(--ry,0));transition:transform .25s ease, box-shadow .25s ease;position:relative;overflow:hidden;will-change:transform}
+.inclina::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .3s;background:radial-gradient(260px circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.55),transparent 60%)}
+.inclina:hover{box-shadow:0 22px 44px rgba(255,95,162,.22)}
+.inclina:hover::after{opacity:1}
+.revela.vis.inclina{transform:perspective(800px) rotateX(var(--rx,0)) rotateY(var(--ry,0))}
+.faixa{overflow:hidden;background:var(--tinta);color:#fff;padding:16px 0;transform:rotate(-1.2deg);margin:10px -2% 30px;box-shadow:0 10px 30px rgba(42,22,34,.18)}
+.faixa-trilho{display:flex;gap:28px;width:max-content;animation:corre 28s linear infinite;font-family:"Fraunces",serif;font-size:1.25rem;font-weight:700;white-space:nowrap}
+.faixa-trilho b{color:var(--rosa)}
+.faixa:hover .faixa-trilho{animation-play-state:paused}
+@keyframes corre{to{transform:translateX(-50%)}}
+.zap{animation:pulsa 2.6s ease-out infinite}
+@keyframes pulsa{0%{box-shadow:0 10px 24px rgba(0,0,0,.2),0 0 0 0 rgba(37,211,102,.55)}70%{box-shadow:0 10px 24px rgba(0,0,0,.2),0 0 0 18px rgba(37,211,102,0)}100%{box-shadow:0 10px 24px rgba(0,0,0,.2),0 0 0 0 rgba(37,211,102,0)}}
+.btn{position:relative;overflow:hidden}
+.btn::before{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.45),transparent);transform:skewX(-20deg);transition:left .6s}
+.btn:hover::before{left:120%}
+@media (prefers-reduced-motion:reduce){.bolha,.faixa-trilho,.zap,.palavra{animation:none!important;opacity:1;transform:none}.btn::before{display:none}}

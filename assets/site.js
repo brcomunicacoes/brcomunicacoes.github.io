@@ -24,6 +24,44 @@
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("vis"); io.unobserve(e.target); } }), { threshold: .12 });
   const revelar = (root = document) => root.querySelectorAll(".revela:not(.vis)").forEach(el => io.observe(el));
   revelar();
+  // ---------- movimento e detalhes ----------
+  const semMov = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // barra de progresso de leitura
+  const barra = document.createElement("div"); barra.className = "progresso"; document.body.append(barra);
+  const atualizaBarra = () => { const h = document.documentElement; barra.style.transform = `scaleX(${h.scrollTop / Math.max(1, h.scrollHeight - h.clientHeight)})`; };
+  addEventListener("scroll", atualizaBarra, { passive: true }); atualizaBarra();
+  // título entrando palavra por palavra
+  if (!semMov) document.querySelectorAll(".hero h1, .topo-pagina h1").forEach(h => {
+    let i = 0;
+    const quebra = no => [...no.childNodes].forEach(n => {
+      if (n.nodeType === 3) { const f = document.createDocumentFragment(); n.textContent.split(/(\s+)/).forEach(p => { if (!p) return; if (/^\s+$/.test(p)) { f.append(p); return; } const sp = document.createElement("span"); sp.className = "palavra"; sp.style.animationDelay = (0.08 * i++) + "s"; sp.textContent = p; f.append(sp); }); n.replaceWith(f); }
+      else if (n.nodeType === 1 && n.tagName !== "BR") quebra(n);
+    });
+    quebra(h);
+  });
+  // elementos entrando em sequência
+  const escalonar = (root = document) => root.querySelectorAll(".revela").forEach(el => { const irmaos = [...el.parentElement.children].filter(x => x.classList.contains("revela")); const i = irmaos.indexOf(el); if (i > 0 && !el.classList.contains("vis")) { el.style.transitionDelay = Math.min(i, 8) * 0.09 + "s"; el.addEventListener("transitionend", () => { el.style.transitionDelay = ""; }, { once: true }); } });
+  escalonar();
+  // cartões que inclinam e brilham com o mouse
+  const fino = matchMedia("(hover: hover) and (pointer: fine)").matches;
+  const inclinar = (root = document) => { if (!fino || semMov) return; root.querySelectorAll(".caso, .servico").forEach(c => {
+    if (c.dataset.incl) return; c.dataset.incl = 1; c.classList.add("inclina");
+    c.addEventListener("pointermove", e => { const r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+      c.style.setProperty("--rx", ((0.5 - y) * 7).toFixed(2) + "deg"); c.style.setProperty("--ry", ((x - 0.5) * 9).toFixed(2) + "deg"); c.style.setProperty("--mx", (x * 100).toFixed(1) + "%"); c.style.setProperty("--my", (y * 100).toFixed(1) + "%"); });
+    c.addEventListener("pointerleave", () => { c.style.setProperty("--rx", "0deg"); c.style.setProperty("--ry", "0deg"); });
+  }); };
+  inclinar();
+  // faixa correndo com os serviços (logo abaixo do topo da home)
+  const hero = document.querySelector(".hero");
+  if (hero) {
+    const itens = ["Social media", "Reels", "Captação de vídeo", "Design", "Identidade visual", "Storymaker", "Tráfego pago", "Sites"];
+    const faixa = document.createElement("div"); faixa.className = "faixa"; faixa.setAttribute("aria-hidden", "true");
+    const linha = itens.map(t => `<span>${t}</span><b>✦</b>`).join("");
+    faixa.innerHTML = `<div class="faixa-trilho">${linha}${linha}</div>`; hero.after(faixa);
+  }
+  // seguir o que entrar depois (listas carregadas do banco)
+  new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1) { escalonar(n.parentElement || n); inclinar(n.parentElement || n); } }))).observe(document.querySelector("main") || document.body, { childList: true, subtree: true });
+
   // números contando de 0 até o valor quando aparecem na tela
   const calmo = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const ioNum = new IntersectionObserver(es => es.forEach(e => {
