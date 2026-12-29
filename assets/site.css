@@ -264,3 +264,45 @@ footer{background:var(--tinta);color:#e9d6df;text-align:left;padding:50px 0 24px
 .btn:hover::before{left:120%}
 @media (prefers-reduced-motion:reduce){.bolha,.faixa-trilho,.zap,.palavra{animation:none!important;opacity:1;transform:none}.btn::before{display:none}}
 html,body{overflow-x:clip}
+
+/* ---------- banner da home ---------- */
+.bn-sec{padding:40px 0 0}
+.banner{position:relative;display:grid;border-radius:34px;overflow:hidden;box-shadow:0 24px 50px rgba(42,22,34,.14)}
+.bn-slide{grid-area:1/1;display:grid;grid-template-columns:1.25fr .75fr;gap:30px;align-items:center;padding:56px 60px 72px;color:#fff;opacity:0;visibility:hidden;transform:translateX(30px);transition:opacity .6s,transform .6s,visibility 0s .6s}
+.bn-slide.ativo{opacity:1;visibility:visible;transform:none;transition:opacity .6s,transform .6s}
+.bn-slide.rosa{background:linear-gradient(120deg,#b81d63,#dc3a80 58%,#ff8fbf)}
+.bn-slide.tinta{background:linear-gradient(120deg,#2a1622,#5a2745 70%,#a3346e)}
+.bn-slide.azul{background:linear-gradient(120deg,#14595e,#22868d 60%,#5fd6dc)}
+.bn-tag{display:inline-block;font-size:.8rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;background:rgba(255,255,255,.18);padding:7px 14px;border-radius:999px}
+.bn-slide h2{text-wrap:balance;font-size:clamp(2rem,4.4vw,3.3rem);letter-spacing:-.01em;margin:18px 0 14px}
+.bn-slide p{font-size:1.1rem;max-width:480px;margin-bottom:26px}
+.bn-slide .btn{background:#fff;color:var(--tinta);box-shadow:none}
+.bn-arte{position:relative;height:280px;display:grid;place-items:center}
+.bn-cel{width:146px;height:270px;border-radius:26px;border:7px solid #2a1622;background:linear-gradient(160deg,#ffd0e4,#ff5fa2 65%,#b81d63);display:flex;flex-direction:column;justify-content:flex-end;gap:8px;padding:16px;transform:rotate(6deg)}
+.bn-cel i{height:9px;border-radius:9px;background:rgba(255,255,255,.85);width:80%}.bn-cel i+i{width:52%}
+.bn-cal{display:grid;grid-template-columns:repeat(5,1fr);gap:9px;width:min(250px,100%);background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);border-radius:22px;padding:18px;transform:rotate(-3deg)}
+.bn-cal i{aspect-ratio:1;border-radius:9px;background:rgba(255,255,255,.16)}
+.bn-cal i.on{background:var(--rosa)}.bn-cal i.on:nth-child(3n){background:var(--azul)}
+.bn-barras{display:flex;align-items:flex-end;gap:13px;height:220px}
+.bn-barras i{width:32px;border-radius:10px 10px 4px 4px;background:rgba(255,255,255,.9);height:30%;transform-origin:50% 100%}
+.bn-barras i:nth-child(2){height:44%}.bn-barras i:nth-child(3){height:58%}.bn-barras i:nth-child(4){height:76%}.bn-barras i:nth-child(5){height:100%;background:#ffc2dc}
+.bn-slide.ativo .bn-barras i{animation:sobe .8s cubic-bezier(.2,.7,.2,1) backwards}
+.bn-barras i:nth-child(2){animation-delay:.1s!important}.bn-barras i:nth-child(3){animation-delay:.2s!important}.bn-barras i:nth-child(4){animation-delay:.3s!important}.bn-barras i:nth-child(5){animation-delay:.4s!important}
+@keyframes sobe{from{transform:scaleY(0)}}
+.bn-solto{position:absolute;width:58px;height:58px;border-radius:18px;background:#fff;display:grid;place-items:center;font-size:1.6rem;box-shadow:0 12px 26px rgba(42,22,34,.22);animation:boia 4s ease-in-out infinite alternate}
+.bn-solto.s1{left:2%;top:18px}.bn-solto.s2{right:0;bottom:22px;animation-delay:-2s}
+@keyframes boia{to{transform:translateY(-12px)}}
+.bn-ctrl{position:absolute;left:60px;bottom:24px;display:flex;align-items:center;gap:4px;z-index:2}
+.bn-ctrl button{border:0;background:none;cursor:pointer;height:32px;min-width:28px;display:grid;place-items:center;color:#fff;font-size:.8rem}
+.bn-ctrl .pt::before{content:"";width:10px;height:10px;border-radius:9px;background:rgba(255,255,255,.55);transition:width .3s,background .3s}
+.bn-ctrl .pt[aria-current="true"]::before{width:28px;background:#fff}
+.bn-ctrl button:focus-visible{outline:2px solid #fff;border-radius:8px}
+@media (max-width:760px){
+  .bn-slide{grid-template-columns:1fr;gap:18px;padding:34px 26px 74px;align-content:start}
+  .bn-arte{height:180px;order:-1}
+  .bn-cel{width:104px;height:178px;border-width:5px;padding:10px}
+  .bn-cal{width:200px;padding:13px;gap:7px}.bn-barras{height:150px}
+  .bn-solto{width:48px;height:48px;font-size:1.3rem}.bn-solto.s1{left:8%}.bn-solto.s2{right:8%}
+  .bn-ctrl{left:22px;bottom:20px}
+}
+@media (prefers-reduced-motion:reduce){.bn-solto,.bn-slide.ativo .bn-barras i{animation:none}}

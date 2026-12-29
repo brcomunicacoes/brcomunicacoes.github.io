@@ -115,6 +115,32 @@ def cards_servicos(resumido):
         out.append(f'<div class="servico{" destaque" if i == 0 else ""} revela"><div class="ic">{ic}</div><h3>{t}{" <span class=\"chip novo\">Novo</span>" if t == "Tráfego pago" else ""}</h3><p>{d}</p>{lista}</div>')
     return "".join(out)
 
+# ---------------- Banner da home ----------------
+# (classe de cor, etiqueta, título, texto, texto do botão, link, abre WhatsApp?, desenho)
+BANNERS = [
+    ("rosa", "Vídeos", "Reels que fazem parar o dedo", "Roteiro, captação e edição com ritmo e legenda. Você aparece, a gente cuida do resto.", "Quero meus Reels", "/contato/", True,
+     '<div class="bn-cel"><div class="play"></div><i></i><i></i></div><span class="bn-solto s1">🎬</span><span class="bn-solto s2">❤️</span>'),
+    ("tinta", "Redes sociais", "Seu mês inteiro planejado", "Calendário, artes, legendas e stories prontos, com relatório de resultados no fim do mês.", "Ver serviços", "/servicos/", False,
+     '<div class="bn-cal">' + "".join(f'<i{" class=on" if n in (1, 4, 6, 9, 11, 14, 17, 19) else ""}></i>' for n in range(20)) + '</div><span class="bn-solto s1">📅</span><span class="bn-solto s2">✨</span>'),
+    ("azul", "Sites e tráfego", "Mais gente certa no seu WhatsApp", "Um site com a cara da sua marca e anúncios que levam o cliente direto para a conversa.", "Pedir orçamento", "/contato/", True,
+     '<div class="bn-barras"><i></i><i></i><i></i><i></i><i></i></div><span class="bn-solto s1">📈</span><span class="bn-solto s2">💬</span>'),
+]
+
+def banner_html():
+    slides = "".join(f'''
+        <div class="bn-slide {cor}{" ativo" if i == 0 else ""}" role="group" aria-label="Destaque {i + 1} de {len(BANNERS)}">
+          <div class="bn-texto"><span class="bn-tag">{tag}</span><h2>{t}</h2><p>{d}</p><a class="btn"{" data-zap" if zap else ""} href="{link}">{botao}</a></div>
+          <div class="bn-arte" aria-hidden="true">{arte}</div>
+        </div>''' for i, (cor, tag, t, d, botao, link, zap, arte) in enumerate(BANNERS))
+    return f'''
+  <section class="bn-sec">
+    <div class="wrap">
+      <div class="banner" data-banner role="region" aria-label="Destaques">{slides}
+      </div>
+    </div>
+  </section>
+'''
+
 # ---------------- Início ----------------
 pagina("index.html", "BR Comunicações | Conteúdo que conecta. Marcas que vendem.",
        "Gestão de redes sociais, produção de conteúdo, design, edição de vídeos, sites e tráfego pago.", f'''
@@ -141,7 +167,7 @@ pagina("index.html", "BR Comunicações | Conteúdo que conecta. Marcas que vend
       </div>
     </div>
   </section>
-
+{banner_html()}
   <section>
     <div class="wrap">
       <div class="titulo-linha revela"><div class="titulo"><span class="tag">O que fazemos</span><h2>Tudo o que sua marca precisa para aparecer e vender</h2></div><a class="link-seta" href="/servicos/">Ver todos os serviços →</a></div>

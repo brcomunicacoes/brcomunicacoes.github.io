@@ -59,6 +59,24 @@
     const linha = itens.map(t => `<span>${t}</span><b>✦</b>`).join("");
     faixa.innerHTML = `<div class="faixa-trilho">${linha}${linha}</div>`; hero.after(faixa);
   }
+  // banner da home: troca sozinho, para com o mouse, e aceita toque
+  document.querySelectorAll("[data-banner]").forEach(bn => {
+    const sl = [...bn.querySelectorAll(".bn-slide")]; if (sl.length < 2) return;
+    let at = 0, timer = 0, pausado = semMov, dentro = false;
+    const ctrl = document.createElement("div"); ctrl.className = "bn-ctrl";
+    const pts = sl.map((_, i) => { const b = document.createElement("button"); b.type = "button"; b.className = "pt"; b.setAttribute("aria-label", `Ver destaque ${i + 1}`); b.onclick = () => ir(i); ctrl.append(b); return b; });
+    const pausa = document.createElement("button"); pausa.type = "button"; ctrl.append(pausa); bn.append(ctrl);
+    const rotulo = () => { pausa.textContent = pausado ? "▶" : "❚❚"; pausa.setAttribute("aria-label", pausado ? "Continuar a troca" : "Pausar a troca"); };
+    const armar = () => { clearTimeout(timer); if (!pausado && !dentro) timer = setTimeout(() => ir(at + 1), 6000); };
+    const ir = n => { at = (n + sl.length) % sl.length; sl.forEach((x, i) => x.classList.toggle("ativo", i === at)); pts.forEach((p, i) => p.setAttribute("aria-current", i === at)); armar(); };
+    pausa.onclick = () => { pausado = !pausado; rotulo(); armar(); };
+    const entrou = v => () => { dentro = v; armar(); };
+    bn.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") entrou(true)(); }); bn.addEventListener("pointerleave", entrou(false));
+    bn.addEventListener("focusin", entrou(true)); bn.addEventListener("focusout", entrou(false));
+    let x0 = null; bn.addEventListener("touchstart", e => { x0 = e.touches[0].clientX; }, { passive: true });
+    bn.addEventListener("touchend", e => { if (x0 === null) return; const d = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(d) > 45) ir(at + (d < 0 ? 1 : -1)); });
+    rotulo(); ir(0);
+  });
   // seguir o que entrar depois (listas carregadas do banco)
   new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1) { escalonar(n.parentElement || n); inclinar(n.parentElement || n); } }))).observe(document.querySelector("main") || document.body, { childList: true, subtree: true });
 
