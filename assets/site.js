@@ -18,7 +18,14 @@
   document.querySelectorAll("[data-zap]").forEach(a => { a.href = zap(); a.target = "_blank"; a.rel = "noopener"; });
   const ano = document.getElementById("ano"); if (ano) ano.textContent = new Date().getFullYear();
   const btn = document.querySelector(".menu-btn"), menu = document.getElementById("menu");
-  if (btn) btn.onclick = () => { const aberto = menu.classList.toggle("aberto"); btn.setAttribute("aria-expanded", aberto); };
+  if (btn) {
+    btn.innerHTML = '<span class="hb"><i></i><i></i><i></i></span><span class="hb-txt">Menu</span>';
+    const fechar = () => { menu.classList.remove("aberto"); btn.setAttribute("aria-expanded", "false"); btn.setAttribute("aria-label", "Abrir menu"); };
+    btn.onclick = e => { e.stopPropagation(); const aberto = menu.classList.toggle("aberto"); btn.setAttribute("aria-expanded", aberto); btn.setAttribute("aria-label", aberto ? "Fechar menu" : "Abrir menu"); };
+    document.addEventListener("click", e => { if (menu.classList.contains("aberto") && !menu.contains(e.target)) fechar(); });
+    document.addEventListener("keydown", e => { if (e.key === "Escape") fechar(); });
+    menu.querySelectorAll("a").forEach(l => l.addEventListener("click", fechar));
+  }
 
   // animação ao rolar
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("vis"); io.unobserve(e.target); } }), { threshold: .12 });
